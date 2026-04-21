@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Candidia — Assistant de candidature IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0F0E0C; --bg2:#161513; --bg3:#1D1B18; --bg4:#242220;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+  --text:#EDE9E0; --text2:#8A8680; --text3:#52504D;
+  --accent:#C8F060; --accent2:#A8D040; --adim:rgba(200,240,96,0.1); --adim2:rgba(200,240,96,0.05);
+  --red:#F05F5F; --rdim:rgba(240,95,95,0.12);
+  --blue:#60A0F0; --bdim:rgba(96,160,240,0.12);
+  --amber:#F0B840; --amdim:rgba(240,184,64,0.12);
+  --r:10px; --rl:16px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:var(--bg)} ::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* LAYOUT */
+.app{display:flex;min-height:100vh}
+.sidebar{width:216px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:50;overflow-y:auto}
+.main{margin-left:216px;flex:1;min-height:100vh}
+
+/* SIDEBAR */
+.sb-logo{padding:22px 18px 18px;border-bottom:1px solid var(--border)}
+.sb-logo-text{font-family:'Instrument Serif',serif;font-size:20px;letter-spacing:-0.02em}
+.sb-logo-text span{color:var(--accent)}
+.sb-logo-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.sb-nav{flex:1;padding:10px 8px}
+.sb-section{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);padding:14px 10px 5px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:all 0.15s;color:var(--text2);font-size:13px;border:none;background:none;width:100%;text-align:left}
+.sb-item:hover{background:var(--bg3);color:var(--text)}
+.sb-item.active{background:var(--adim);color:var(--accent)}
+.sb-item .ico{font-size:14px;width:16px;text-align:center;flex-shrink:0}
+.sb-badge{margin-left:auto;background:var(--accent);color:var(--bg);font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;min-width:16px;text-align:center}
+.sb-bottom{padding:10px 8px;border-top:1px solid var(--border)}
+.api-pill{display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--bg3);border-radius:8px;cursor:pointer;transition:background 0.15s}
+.api-pill:hover{background:var(--bg4)}
+.api-dot{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;transition:background 0.3s}
+.api-dot.on{background:var(--accent)}
+.api-txt{font-size:12px;color:var(--text2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api-gear{font-size:13px;color:var(--text3)}
+
+/* PAGES */
+.page{display:none;padding:32px 36px;max-width:860px}
+.page.active{display:block}
+.ph{margin-bottom:28px}
+.ph-title{font-family:'Instrument Serif',serif;font-size:30px;letter-spacing:-0.025em;line-height:1.1;margin-bottom:4px}
+.ph-title em{font-style:italic;color:var(--accent)}
+.ph-sub{font-size:13px;color:var(--text2);font-weight:300}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:22px 26px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:14px}
+
+/* FORMS */
+.fg{margin-bottom:16px}
+.fl{font-size:11px;font-weight:500;color:var(--text2);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:0.06em}
+.fi,.fta,.fsel{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color 0.15s,box-shadow 0.15s;resize:vertical}
+.fta{min-height:110px;line-height:1.65}
+.fi:focus,.fta:focus,.fsel:focus{border-color:rgba(200,240,96,0.4);box-shadow:0 0 0 3px rgba(200,240,96,0.06)}
+.fi::placeholder,.fta::placeholder{color:var(--text3)}
+.fsel{appearance:none;cursor:pointer}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fhint{font-size:11px;color:var(--text3);margin-top:4px}
+.ig{display:flex;gap:8px}
+.ig .fi{flex:1}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:100px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s;border:none;text-decoration:none;white-space:nowrap}
+.btn-p{background:var(--accent);color:var(--bg)}
+.btn-p:hover{background:var(--accent2);transform:translateY(-1px)}
+.btn-p:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-s{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+.btn-s:hover{background:var(--bg4)}
+.btn-g{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-g:hover{background:var(--bg3);color:var(--text)}
+.btn-d{background:var(--rdim);color:var(--red);border:1px solid rgba(240,95,95,0.2)}
+.btn-d:hover{background:rgba(240,95,95,0.2)}
+.btn-sm{padding:6px 13px;font-size:12px}
+.btn-lg{padding:12px 26px;font-size:14px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.bg-green{background:var(--adim);color:var(--accent)}
+.bg-blue{background:var(--bdim);color:var(--blue)}
+.bg-amber{background:var(--amdim);color:var(--amber)}
+.bg-red{background:var(--rdim);color:var(--red)}
+.bg-gray{background:var(--bg4);color:var(--text2)}
+.bdot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* STEP INDICATOR */
+.steps-ind{display:flex;align-items:center;gap:0;margin-bottom:28px}
+.si{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text3)}
+.si.active{color:var(--text)}
+.si.done{color:var(--accent)}
+.si-circle{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;flex-shrink:0;transition:all 0.2s}
+.si.active .si-circle{border-color:var(--accent);color:var(--accent)}
+.si.done .si-circle{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.si-line{flex:1;height:1px;background:var(--border);margin:0 8px}
+.si-line.done{background:rgba(200,240,96,0.3)}
+
+/* TABS */
+.tabnav{display:flex;gap:2px;background:var(--bg3);border-radius:9px;padding:3px;margin-bottom:20px;width:fit-content}
+.tabbtn{padding:6px 14px;border-radius:6px;font-size:12px;font-weight:400;cursor:pointer;transition:all 0.15s;border:none;background:transparent;color:var(--text2)}
+.tabbtn.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.3)}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+.stat-n{font-family:'Instrument Serif',serif;font-size:26px;letter-spacing:-0.03em;color:var(--text);line-height:1}
+.stat-l{font-size:10px;color:var(--text3);margin-top:3px;text-transform:uppercase;letter-spacing:0.06em}
+
+/* RESULT BOX */
+.rbox{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-top:14px}
+.rtext{font-size:13px;line-height:1.85;color:var(--text);white-space:pre-wrap;max-height:420px;overflow-y:auto}
+
+/* CANDIDATURE CARD */
+.cc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:18px 22px;margin-bottom:10px;transition:border-color 0.15s,transform 0.15s}
+.cc:hover{border-color:var(--border2);transform:translateY(-1px)}
+.cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.cc-co{font-size:11px;color:var(--text2);margin-bottom:2px}
+.cc-ti{font-family:'Instrument Serif',serif;font-size:17px;letter-spacing:-0.01em;line-height:1.2}
+.cc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cc-date{font-size:10px;color:var(--text3)}
+.cc-actions{display:flex;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap}
+
+/* PROFILE AVATAR */
+.p-avatar{width:56px;height:56px;border-radius:50%;background:var(--adim);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-size:22px;color:var(--accent);flex-shrink:0}
+
+/* SPINNER */
+.spin{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* PROGRESS */
+.pbar{height:2px;background:var(--bg4);border-radius:1px;overflow:hidden;margin-top:8px}
+.pfill{height:100%;background:var(--accent);border-radius:1px;transition:width 0.4s ease}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:28px;max-width:460px;width:100%;position:relative;animation:min 0.2s ease}
+.modal-lg{max-width:660px;max-height:88vh;overflow-y:auto}
+@keyframes min{from{opacity:0;transform:scale(0.97) translateY(6px)}to{opacity:1;transform:none}}
+.modal-title{font-family:'Instrument Serif',serif;font-size:20px;letter-spacing:-0.02em;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--text2);font-weight:300;margin-bottom:20px}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:4px 8px;border-radius:6px;transition:color 0.15s}
+.modal-close:hover{color:var(--text)}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:10px 16px;font-size:12px;color:var(--text);display:flex;align-items:center;gap:9px;animation:tin 0.25s ease;min-width:220px;max-width:300px}
+.toast.success{border-color:rgba(200,240,96,0.3)}
+.toast.error{border-color:rgba(240,95,95,0.3)}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:50px 20px;color:var(--text3)}
+.empty-ico{font-size:36px;margin-bottom:12px;opacity:0.5}
+.empty-t{font-family:'Instrument Serif',serif;font-size:18px;color:var(--text2);margin-bottom:6px}
+.empty-s{font-size:12px;font-weight:300}
+
+/* DIVIDER */
+hr{border:none;border-top:1px solid var(--border);margin:18px 0}
+
+/* SETUP STEPS */
+.setup-step{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12px;color:var(--text2);border-bottom:1px solid var(--border)}
+.setup-step:last-child{border:none}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.fi{animation:fadeUp 0.3s ease forwards}
+
+/* RESPONSIVE */
+@media(max-width:700px){
+  .sidebar{transform:translateX(-220px)}
+  .main{margin-left:0}
+  .page{padding:16px}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .frow{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════════════════════ SIDEBAR ════════════════════ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-text">Candi<span>ia</span></div>
+    <div class="sb-logo-sub">Assistant de candidature IA</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">Principal</div>
+    <button class="sb-item active" onclick="showPage('dashboard')"><span class="ico">◈</span>Tableau de bord</button>
+    <button class="sb-item" onclick="showPage('postuler')"><span class="ico">✦</span>Nouvelle candidature</button>
+    <div class="sb-section">Mes données</div>
+    <button class="sb-item" onclick="showPage('candidatures')"><span class="ico">◎</span>Candidatures<span class="sb-badge" id="badge-count">0</span></button>
+    <button class="sb-item" onclick="showPage('profil')"><span class="ico">◉</span>Mon profil</button>
+    <div class="sb-section">Extension</div>
+    <button class="sb-item" onclick="openExportModal()"><span class="ico">⬆</span>Exporter vers Chrome</button>
+  </nav>
+  <div class="sb-bottom">
+    <div class="api-pill" onclick="openApiModal()">
+      <div class="api-dot" id="api-dot"></div>
+      <div class="api-txt" id="api-txt">Clé API non configurée</div>
+      <div class="api-gear">⚙</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ════════════════════ MAIN ════════════════════ -->
+<main class="main">
+
+<!-- ─────────── DASHBOARD ─────────── -->
+<div class="page active" id="page-dashboard">
+  <div class="ph">
+    <div class="ph-title">Bonjour <em id="dash-prenom">👋</em></div>
+    <div class="ph-sub">Voici l'état de vos candidatures.</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-n" id="st-total">0</div><div class="stat-l">Candidatures</div></div>
+    <div class="stat-card"><div class="stat-n" id="st-encours">0</div><div class="stat-l">En cours</div></div>
+    <div class="stat-card"><div class="stat-n" id="st-entretien">0</div><div class="stat-l">Entretiens</div></div>
+    <div class="stat-card"><div class="stat-n" id="st-accepte">0</div><div class="stat-l">Acceptées</div></div>
+  </div>
+
+  <!-- Export card -->
+  <div class="card" id="dash-export-card" style="background:var(--adim2);border-color:rgba(200,240,96,0.15);display:none">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div style="font-size:24px">🔌</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;margin-bottom:2px">Extension Chrome installée ?</div><div style="font-size:12px;color:var(--text2);font-weight:300">Exportez votre profil pour l'auto-remplissage sur les sites de recrutement.</div></div>
+      <button class="btn btn-p btn-sm" onclick="openExportModal()">⬆ Synchroniser avec l'extension</button>
+    </div>
+  </div>
+
+  <!-- Setup checklist -->
+  <div class="card" id="dash-setup">
+    <div style="display:flex;align-items:flex-start;gap:18px">
+      <div style="font-size:28px">🚀</div>
+      <div style="flex:1">
+        <div style="font-family:'Instrument Serif',serif;font-size:17px;margin-bottom:4px">Démarrer en 3 étapes</div>
+        <div style="font-size:12px;color:var(--text2);font-weight:300;margin-bottom:14px">Configurez votre compte pour postuler en 2 minutes.</div>
+        <div class="setup-step"><span id="s1-ico" style="color:var(--text3)">○</span><span style="flex:1">Configurer la clé API Claude</span><button class="btn btn-g btn-sm" onclick="openApiModal()">Configurer →</button></div>
+        <div class="setup-step"><span id="s2-ico" style="color:var(--text3)">○</span><span style="flex:1">Remplir votre profil</span><button class="btn btn-g btn-sm" onclick="showPage('profil')">Remplir →</button></div>
+        <div class="setup-step"><span id="s3-ico" style="color:var(--text3)">○</span><span style="flex:1">Envoyer votre première candidature</span><button class="btn btn-g btn-sm" onclick="showPage('postuler')">Postuler →</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Candidatures récentes</div>
+    <div id="dash-recent"></div>
+  </div>
+</div>
+
+<!-- ─────────── POSTULER ─────────── -->
+<div class="page" id="page-postuler">
+  <div class="ph">
+    <div class="ph-title">Nouvelle <em>candidature</em></div>
+    <div class="ph-sub">Collez l'URL ou le texte de l'offre — l'IA fait le reste.</div>
+  </div>
+
+  <div class="steps-ind">
+    <div class="si active" id="si1"><div class="si-circle">1</div><span>Offre</span></div>
+    <div class="si-line" id="sl1"></div>
+    <div class="si si2" id="si2"><div class="si-circle">2</div><span>Génération</span></div>
+    <div class="si-line" id="sl2"></div>
+    <div class="si" id="si3"><div class="si-circle">3</div><span>Documents</span></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div id="step1">
+    <div class="card">
+      <div class="card-title">Source de l'offre</div>
+      <div class="tabnav">
+        <button class="tabbtn active" id="tab-url" onclick="offerTab('url')">Depuis une URL</button>
+        <button class="tabbtn" id="tab-txt" onclick="offerTab('txt')">Coller le texte</button>
+      </div>
+      <div id="panel-url">
+        <div class="fg">
+          <label class="fl">URL de l'offre</label>
+          <div class="ig">
+            <input class="fi" type="url" id="o-url" placeholder="https://www.linkedin.com/jobs/… ou Indeed, WTTJ, site entreprise…">
+            <button class="btn btn-s" onclick="fetchOffer()" id="fetch-btn"><span id="fetch-ico">↓</span> Analyser</button>
+          </div>
+          <div class="fhint">Compatible LinkedIn, Indeed, Welcome to the Jungle, Monster, sites entreprises…</div>
+        </div>
+        <div id="fetch-result" style="display:none"></div>
+      </div>
+      <div id="panel-txt" style="display:none">
+        <div class="fg">
+          <label class="fl">Texte complet de l'offre</label>
+          <textarea class="fta" id="o-txt" style="min-height:180px" placeholder="Copiez-collez ici le texte de l'offre (intitulé, missions, profil, compétences…)"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Détails du poste</div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Entreprise</label><input class="fi" type="text" id="o-company" placeholder="Nom de l'entreprise"></div>
+        <div class="fg"><label class="fl">Intitulé du poste</label><input class="fi" type="text" id="o-title" placeholder="Ex: Développeur Frontend"></div>
+      </div>
+      <div class="frow">
+        <div class="fg">
+          <label class="fl">Ton de la lettre</label>
+          <select class="fsel" id="o-tone">
+            <option value="pro">Professionnel et sérieux</option>
+            <option value="dyn">Dynamique et enthousiaste</option>
+            <option value="crea">Créatif et original</option>
+            <option value="court">Concis et direct</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Points à mettre en avant (optionnel)</label><input class="fi" type="text" id="o-emphasis" placeholder="Ex: mon expérience en gestion de projet…"></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-p btn-lg" onclick="generate()" id="gen-btn"><span>✦</span> Générer ma candidature</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="step2" style="display:none">
+    <div class="card" style="text-align:center;padding:50px 36px">
+      <div style="display:flex;justify-content:center;margin-bottom:20px"><div class="spin" style="width:36px;height:36px;border-width:3px"></div></div>
+      <div style="font-family:'Instrument Serif',serif;font-size:20px;margin-bottom:6px" id="gen-status">Analyse de l'offre…</div>
+      <div style="font-size:12px;color:var(--text2);font-weight:300" id="gen-sub">Identification des critères clés</div>
+      <div class="pbar" style="max-width:260px;margin:16px auto 0"><div class="pfill" id="gen-prog" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="step3" style="display:none">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-family:'Instrument Serif',serif;font-size:19px;margin-bottom:2px" id="r-title">Candidature générée</div>
+          <div style="font-size:12px;color:var(--text2)" id="r-company"></div>
+        </div>
+        <span class="badge bg-green"><span class="bdot"></span>Prêt à envoyer</span>
+      </div>
+      <div class="tabnav">
+        <button class="tabbtn active" id="rt-lettre" onclick="resTab('lettre')">Lettre de motivation</button>
+        <button class="tabbtn" id="rt-cv" onclick="resTab('cv')">CV adapté</button>
+        <button class="tabbtn" id="rt-email" onclick="resTab('email')">Email</button>
+      </div>
+      <div id="res-lettre">
+        <div class="rbox"><div class="rtext" id="rc-lettre"></div></div>
+        <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-p btn-sm" onclick="copyRes('lettre')">⎘ Copier</button>
+          <button class="btn btn-s btn-sm" onclick="dlRes('lettre')">↓ PDF</button>
+          <button class="btn btn-g btn-sm" onclick="editRes('lettre')">✎ Modifier</button>
+          <button class="btn btn-g btn-sm" onclick="regenSection('lettre')">↺ Régénérer</button>
+        </div>
+      </div>
+      <div id="res-cv" style="display:none">
+        <div class="rbox"><div class="rtext" id="rc-cv"></div></div>
+        <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-p btn-sm" onclick="copyRes('cv')">⎘ Copier</button>
+          <button class="btn btn-s btn-sm" onclick="dlRes('cv')">↓ PDF</button>
+        </div>
+      </div>
+      <div id="res-email" style="display:none">
+        <div class="rbox"><div class="rtext" id="rc-email"></div></div>
+        <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-p btn-sm" onclick="copyRes('email')">⎘ Copier</button>
+          <button class="btn btn-s btn-sm" onclick="mailClient()">✉ Ouvrir dans Mail</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="background:var(--adim2);border-color:rgba(200,240,96,0.12)">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="font-size:18px">💡</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;margin-bottom:1px">Prochaine étape</div><div style="font-size:12px;color:var(--text2);font-weight:300">Copiez la lettre et le CV, collez-les sur le formulaire de l'entreprise. L'extension Chrome remplit les champs automatiquement.</div></div>
+        <button class="btn btn-p" onclick="saveCand()">✓ Sauvegarder</button>
+      </div>
+    </div>
+    <button class="btn btn-g btn-sm" onclick="resetApply()">← Nouvelle candidature</button>
+  </div>
+</div>
+
+<!-- ─────────── CANDIDATURES ─────────── -->
+<div class="page" id="page-candidatures">
+  <div class="ph">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div><div class="ph-title">Mes <em>candidatures</em></div><div class="ph-sub">Suivez chaque candidature en temps réel.</div></div>
+      <button class="btn btn-p" onclick="showPage('postuler')"><span>✦</span> Nouvelle</button>
+    </div>
+  </div>
+  <div class="tabnav">
+    <button class="tabbtn active" onclick="filterC('all',this)">Toutes</button>
+    <button class="tabbtn" onclick="filterC('en_cours',this)">En cours</button>
+    <button class="tabbtn" onclick="filterC('entretien',this)">Entretien</button>
+    <button class="tabbtn" onclick="filterC('accepte',this)">Acceptées</button>
+    <button class="tabbtn" onclick="filterC('refus',this)">Refus</button>
+  </div>
+  <div id="cands-list"></div>
+</div>
+
+<!-- ─────────── PROFIL ─────────── -->
+<div class="page" id="page-profil">
+  <div class="ph">
+    <div class="ph-title">Mon <em>profil</em></div>
+    <div class="ph-sub">Renseignez une seule fois — utilisé pour toutes vos candidatures.</div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+      <div class="p-avatar" id="p-avatar">?</div>
+      <div>
+        <div style="font-family:'Instrument Serif',serif;font-size:18px" id="p-name-disp">Votre nom</div>
+        <div style="font-size:12px;color:var(--text2)" id="p-poste-disp">Poste recherché</div>
+      </div>
+    </div>
+    <div class="card-title">Informations personnelles</div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Prénom</label><input class="fi" type="text" id="p-prenom" placeholder="Votre prénom" oninput="updatePDisp()"></div>
+      <div class="fg"><label class="fl">Nom</label><input class="fi" type="text" id="p-nom" placeholder="Votre nom" oninput="updatePDisp()"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="p-email" placeholder="vous@email.fr"></div>
+      <div class="fg"><label class="fl">Téléphone</label><input class="fi" type="tel" id="p-tel" placeholder="06 12 34 56 78"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Ville</label><input class="fi" type="text" id="p-ville" placeholder="Paris"></div>
+      <div class="fg"><label class="fl">LinkedIn (optionnel)</label><input class="fi" type="url" id="p-linkedin" placeholder="linkedin.com/in/votre-profil"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Poste recherché</div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Intitulé visé</label><input class="fi" type="text" id="p-poste" placeholder="Ex: Chef de projet digital" oninput="updatePDisp()"></div>
+      <div class="fg"><label class="fl">Secteur</label><input class="fi" type="text" id="p-secteur" placeholder="Ex: Marketing, Tech, Finance…"></div>
+    </div>
+    <div class="frow">
+      <div class="fg">
+        <label class="fl">Niveau d'expérience</label>
+        <select class="fsel" id="p-niveau">
+          <option value="junior">Junior (0–2 ans)</option>
+          <option value="confirme">Confirmé (2–5 ans)</option>
+          <option value="senior">Senior (5–10 ans)</option>
+          <option value="expert">Expert (10+ ans)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="fl">Disponibilité</label>
+        <select class="fsel" id="p-dispo">
+          <option value="immediat">Immédiate</option>
+          <option value="1mois">Sous 1 mois</option>
+          <option value="3mois">Sous 3 mois</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Prétentions salariales (optionnel)</label><input class="fi" type="text" id="p-salaire" placeholder="Ex: 42 000€ brut/an"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Expériences professionnelles</div>
+    <textarea class="fta" id="p-exp" style="min-height:150px" placeholder="• 2021–2024 : Chef de projet chez Acme — gestion d'équipes de 8 personnes, +40% de perf&#10;• 2019–2021 : Chargé marketing chez Startup XYZ — SEO, content, Google Ads&#10;&#10;Soyez précis, les chiffres renforcent votre lettre."></textarea>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Formation</div>
+    <textarea class="fta" id="p-formation" style="min-height:80px" placeholder="• 2019 : Master Marketing Digital — IAE Paris&#10;• 2017 : Licence Information-Communication — Université Lyon 2"></textarea>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Compétences</div>
+    <div class="fg"><label class="fl">Compétences techniques</label><input class="fi" type="text" id="p-skills" placeholder="Excel, Python, Photoshop, Salesforce, React…"></div>
+    <div class="fg"><label class="fl">Langues</label><input class="fi" type="text" id="p-langues" placeholder="Français (natif), Anglais (C1), Espagnol (B2)"></div>
+    <div class="fg"><label class="fl">Soft skills</label><input class="fi" type="text" id="p-soft" placeholder="Leadership, gestion du stress, créativité, esprit d'équipe…"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Phrase d'accroche personnelle</div>
+    <textarea class="fta" id="p-accroche" style="min-height:90px" placeholder="Fort de 5 ans d'expérience en marketing digital, j'ai développé une expertise en stratégie de contenu et acquisition payante…&#10;&#10;Cette accroche sera personnalisée par l'IA pour chaque offre."></textarea>
+  </div>
+
+  <div class="card" style="border-color:rgba(200,240,96,0.2)">
+    <div class="card-title" style="color:var(--accent)">Modèle de lettre de motivation</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;font-weight:300">Collez une lettre que vous avez déjà écrite. L'IA va <strong style="color:var(--text)">garder exactement votre style</strong>, vos tournures de phrases et votre structure — elle changera uniquement les informations spécifiques à chaque offre.</div>
+    <textarea class="fta" id="p-modele" style="min-height:200px" placeholder="Collez ici votre meilleure lettre de motivation existante…&#10;&#10;Plus elle est complète, plus les lettres générées ressembleront à votre façon d'écrire."></textarea>
+    <div class="fhint">Optionnel mais fortement recommandé. Laissez vide pour laisser l'IA créer librement.</div>
+  </div>
+
+  <div class="card" id="ca-card" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="card-title" style="margin:0">Champs appris automatiquement</div>
+      <span class="badge bg-green" id="ca-badge">0 champs</span>
+    </div>
+    <div id="ca-list"></div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:40px;flex-wrap:wrap">
+    <button class="btn btn-g" onclick="resetProfil()">Réinitialiser</button>
+    <button class="btn btn-s" onclick="openExportModal()">⬆ Exporter vers extension</button>
+    <button class="btn btn-p btn-lg" onclick="saveProfil()">✓ Sauvegarder le profil</button>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+
+<!-- API KEY -->
+<div class="overlay" id="modal-api">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-api')">✕</button>
+    <div class="modal-title">Clé API Claude</div>
+    <div class="modal-sub">Nécessaire pour générer vos lettres. Gratuit jusqu'à ~50 candidatures/mois.</div>
+    <div class="fg">
+      <label class="fl">Clé API Anthropic</label>
+      <input class="fi" type="password" id="api-input" placeholder="sk-ant-api03-…">
+      <div class="fhint">Obtenez votre clé sur <strong style="color:var(--accent)">console.anthropic.com</strong> → API Keys → Create Key. Stockée uniquement dans votre navigateur.</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--text2);line-height:1.7">
+      <strong style="color:var(--text)">Comment obtenir une clé :</strong><br>
+      1. Allez sur console.anthropic.com<br>
+      2. Créez un compte gratuit<br>
+      3. Menu "API Keys" → "Create Key"<br>
+      4. Copiez-collez la clé ici
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-g" onclick="closeModal('modal-api')">Annuler</button>
+      <button class="btn btn-p" onclick="saveApiKey()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT TO EXTENSION -->
+<div class="overlay" id="modal-export">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-export')">✕</button>
+    <div class="modal-title">Exporter vers l'extension</div>
+    <div class="modal-sub">Transférez votre profil vers l'extension Chrome pour l'auto-remplissage.</div>
+    <div style="background:var(--bg3);border-radius:8px;padding:14px;margin-bottom:18px;font-size:12px;color:var(--text2);line-height:1.9">
+      <strong style="color:var(--accent)">Mode d'emploi (1 seule étape) :</strong><br>
+      Cliquez <strong style="color:var(--accent)">"Exporter le profil"</strong> ci-dessous.<br>
+      L'extension reçoit automatiquement le profil. ✓<br><br>
+      <strong style="color:var(--text)">Première installation :</strong><br>
+      1. Dézippez <code style="color:var(--accent)">candidia-extension.zip</code><br>
+      2. Chrome → <code style="color:var(--accent)">chrome://extensions</code> → Mode développeur ON<br>
+      3. "Charger extension non empaquetée" → dossier <code style="color:var(--accent)">extension/</code>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-g" onclick="closeModal('modal-export')">Fermer</button>
+      <button class="btn btn-p" onclick="doExport()">⬆ Synchroniser avec l'extension</button>
+    </div>
+  </div>
+</div>
+
+<!-- CANDIDATURE DETAIL -->
+<div class="overlay" id="modal-cand">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeModal('modal-cand')">✕</button>
+    <div class="modal-title" id="mc-title"></div>
+    <div class="modal-sub" id="mc-sub"></div>
+    <div class="tabnav">
+      <button class="tabbtn active" id="mct-lettre" onclick="mcTab('lettre')">Lettre</button>
+      <button class="tabbtn" id="mct-cv" onclick="mcTab('cv')">CV</button>
+      <button class="tabbtn" id="mct-email" onclick="mcTab('email')">Email</button>
+    </div>
+    <div class="rbox" style="max-height:360px;overflow-y:auto"><div class="rtext" id="mc-content"></div></div>
+    <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-p btn-sm" onclick="copyMC()">⎘ Copier</button>
+      <button class="btn btn-s btn-sm" onclick="dlMC()">↓ PDF</button>
+      <div style="margin-left:auto">
+        <select class="fsel" style="width:auto;font-size:12px;padding:6px 10px" id="mc-status" onchange="updateCandStatus()">
+          <option value="en_cours">En cours</option>
+          <option value="entretien">Entretien obtenu</option>
+          <option value="accepte">Accepté !</option>
+          <option value="refus">Refus</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="modal-edit">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
+    <div class="modal-title">Modifier le document</div>
+    <div class="modal-sub" id="edit-sub"></div>
+    <textarea class="fta" id="edit-content" style="min-height:300px;font-size:13px;line-height:1.8"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-g" onclick="closeModal('modal-edit')">Annuler</button>
+      <button class="btn btn-p" onclick="saveEdit()">✓ Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+const S = {
+  apiKey: localStorage.getItem('c_api') || '',
+  profile: safeJSON('c_profile', {}),
+  cands: safeJSON('c_cands', []),
+  result: null,
+  currentCandId: null,
+  currentEditField: null
+};
+
+function safeJSON(key, def) {
+  try { return JSON.parse(localStorage.getItem(key)) || def; }
+  catch(e) { return def; }
+}
+
+// ════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════
+function boot() {
+  updateApiUI();
+  loadProfileFields();
+  renderDashboard();
+  updateBadge();
+}
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const map = {dashboard:'tableau',postuler:'nouvelle',candidatures:'candidature',profil:'profil'};
+  document.querySelectorAll('.sb-item').forEach(n => {
+    const t = n.textContent.toLowerCase();
+    if (map[id] && t.includes(map[id])) n.classList.add('active');
+  });
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'candidatures') renderCands('all');
+  if (id === 'profil') { loadProfileFields(); renderChampsAppris(); }
+}
+
+// ════════════════════════════════════════
+//  API KEY
+// ════════════════════════════════════════
+function openApiModal() { document.getElementById('modal-api').classList.add('open'); document.getElementById('api-input').value = S.apiKey; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function saveApiKey() {
+  const k = document.getElementById('api-input').value.trim();
+  if (!k.startsWith('sk-ant')) { toast('Clé invalide — doit commencer par sk-ant…', 'error'); return; }
+  S.apiKey = k;
+  localStorage.setItem('c_api', k);
+  updateApiUI();
+  closeModal('modal-api');
+  toast('Clé API enregistrée ✓', 'success');
+  renderDashboard();
+}
+
+function updateApiUI() {
+  const dot = document.getElementById('api-dot');
+  const txt = document.getElementById('api-txt');
+  if (S.apiKey) { dot.classList.add('on'); txt.textContent = 'API connectée'; }
+  else { dot.classList.remove('on'); txt.textContent = 'Clé API non configurée'; }
+}
+
+// ════════════════════════════════════════
+//  PROFILE
+// ════════════════════════════════════════
+const PFIELDS = ['prenom','nom','email','tel','ville','linkedin','poste','secteur','niveau','dispo','salaire','exp','formation','skills','langues','soft','accroche','modele'];
+
+function loadProfileFields() {
+  const p = S.profile;
+  PFIELDS.forEach(f => {
+    const el = document.getElementById('p-' + f);
+    if (el && p[f] !== undefined) el.value = p[f];
+  });
+  updatePDisp();
+}
+
+function updatePDisp() {
+  const prenom = document.getElementById('p-prenom').value || '';
+  const nom = document.getElementById('p-nom').value || '';
+  const poste = document.getElementById('p-poste').value || 'Poste recherché';
+  const full = [prenom, nom].filter(Boolean).join(' ') || 'Votre nom';
+  document.getElementById('p-name-disp').textContent = full;
+  document.getElementById('p-poste-disp').textContent = poste;
+  document.getElementById('p-avatar').textContent = prenom ? prenom[0].toUpperCase() : '?';
+  const dp = document.getElementById('dash-prenom');
+  if (dp) dp.textContent = prenom || '👋';
+}
+
+function saveProfil() {
+  const p = {};
+  PFIELDS.forEach(f => { const el = document.getElementById('p-' + f); if (el) p[f] = el.value; });
+  if (S.profile.champs_appris) p.champs_appris = S.profile.champs_appris;
+  S.profile = p;
+  localStorage.setItem('c_profile', JSON.stringify(p));
+  toast('Profil sauvegardé ✓', 'success');
+  renderDashboard();
+}
+
+function resetProfil() {
+  if (!confirm('Réinitialiser tous les champs du profil ?')) return;
+  PFIELDS.forEach(f => { const el = document.getElementById('p-' + f); if (el) el.value = ''; });
+  S.profile = {};
+  localStorage.removeItem('c_profile');
+  updatePDisp();
+  renderChampsAppris();
+  toast('Profil réinitialisé', 'success');
+}
+
+// Champs appris
+function renderChampsAppris() {
+  const champs = S.profile.champs_appris || {};
+  const keys = Object.keys(champs);
+  const card = document.getElementById('ca-card');
+  const list = document.getElementById('ca-list');
+  const badge = document.getElementById('ca-badge');
+  if (!card) return;
+  card.style.display = keys.length ? 'block' : 'none';
+  if (badge) badge.textContent = keys.length + ' champ' + (keys.length > 1 ? 's' : '');
+  if (!list) return;
+  list.innerHTML = keys.map(k => `
+    <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1"><div style="font-size:12px;font-weight:500">${k}</div><div style="font-size:11px;color:var(--text2)">${(champs[k]||'').substring(0,80)}</div></div>
+      <button onclick="deleteChamp('${encodeURIComponent(k)}')" class="btn btn-d btn-sm" style="padding:4px 9px;font-size:11px">✕</button>
+    </div>`).join('');
+}
+
+function deleteChamp(enc) {
+  const key = decodeURIComponent(enc);
+  const champs = S.profile.champs_appris || {};
+  delete champs[key];
+  S.profile.champs_appris = champs;
+  localStorage.setItem('c_profile', JSON.stringify(S.profile));
+  renderChampsAppris();
+  toast('Champ supprimé', 'success');
+}
+
+function addChampNotif(label, value) {
+  if (!label || !value) return;
+  const champs = S.profile.champs_appris || {};
+  if (champs[label]) return; // already known
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.cssText = 'flex-direction:column;align-items:flex-start;gap:7px;min-width:260px;border-color:rgba(240,184,64,0.35)';
+  const le = encodeURIComponent(label);
+  const ve = encodeURIComponent(value);
+  el.innerHTML = `<div style="font-size:12px;font-weight:500;color:var(--amber)">Nouveau champ détecté</div>
+    <div style="font-size:11px;color:var(--text2)"><strong style="color:var(--text)">${label}</strong> : ${value.substring(0,60)}</div>
+    <div style="display:flex;gap:7px">
+      <button onclick="confirmChamp('${le}','${ve}',this)" class="btn btn-p btn-sm" style="font-size:11px;padding:5px 11px">Ajouter au profil</button>
+      <button onclick="this.closest('.toast').remove()" class="btn btn-g btn-sm" style="font-size:11px;padding:5px 11px">Ignorer</button>
+    </div>`;
+  document.getElementById('toasts').appendChild(el);
+}
+
+function confirmChamp(le, ve, btn) {
+  const label = decodeURIComponent(le), value = decodeURIComponent(ve);
+  const champs = S.profile.champs_appris || {};
+  champs[label] = value;
+  S.profile.champs_appris = champs;
+  localStorage.setItem('c_profile', JSON.stringify(S.profile));
+  renderChampsAppris();
+  btn.closest('.toast').remove();
+  toast('Champ ajouté au profil ✓', 'success');
+}
+
+// Extension messages
+window.addEventListener('message', e => {
+  if (e.data && e.data.type === 'CANDIDIA_NEW_FIELD') addChampNotif(e.data.label, e.data.value);
+  if (e.data && e.data.type === 'CANDIDIA_GET_PROFILE') e.source.postMessage({ type: 'CANDIDIA_PROFILE', profile: S.profile }, '*');
+});
+window.candidiaGetProfile = () => S.profile;
+window.candidiaAddChamp = (l, v) => addChampNotif(l, v);
+
+// ════════════════════════════════════════
+//  EXPORT TO EXTENSION
+// ════════════════════════════════════════
+function openExportModal() {
+  saveProfil();
+  document.getElementById('modal-export').classList.add('open');
+}
+
+function doExport() {
+  saveProfil();
+  var profileData = localStorage.getItem('c_profile');
+  if (!profileData) { toast('Sauvegardez votre profil d\'abord', 'error'); return; }
+  closeModal('modal-export');
+  showSyncModal();
+}
+
+function showSyncModal() {
+  var overlay = document.createElement('div');
+  overlay.id = 'sync-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+
+  var box = document.createElement('div');
+  box.style.cssText = 'background:#161513;border:1px solid rgba(255,255,255,0.13);border-radius:16px;padding:28px;max-width:460px;width:100%;position:relative;font-family:DM Sans,sans-serif';
+
+  var closeBtn = document.createElement('button');
+  closeBtn.textContent = '\u00D7';
+  closeBtn.style.cssText = 'position:absolute;top:12px;right:14px;background:none;border:none;color:#52504D;cursor:pointer;font-size:20px;line-height:1;padding:2px 8px';
+  closeBtn.onclick = function() { overlay.remove(); };
+
+  var title = document.createElement('div');
+  title.style.cssText = 'font-family:Instrument Serif,serif;font-size:20px;color:#EDE9E0;margin-bottom:6px';
+  title.textContent = 'Synchroniser avec l\'extension';
+
+  var sub = document.createElement('div');
+  sub.style.cssText = 'font-size:12px;color:#8A8680;margin-bottom:20px';
+  sub.textContent = 'Fonctionne avec les fichiers locaux (file://).';
+
+  var steps = document.createElement('div');
+  steps.style.cssText = 'background:#1D1B18;border-radius:10px;padding:16px;margin-bottom:16px;font-size:12px;color:#8A8680;line-height:2';
+
+  var s1 = document.createElement('div');
+  s1.innerHTML = '<strong style="color:#EDE9E0">Étape 1</strong> — Appuyez sur <strong style="color:#C8F060">F12</strong> \u2192 onglet <strong style="color:#C8F060">Console</strong>';
+
+  var s2label = document.createElement('div');
+  s2label.innerHTML = '<strong style="color:#EDE9E0">Étape 2</strong> — Tapez cette commande puis <strong style="color:#C8F060">Entrée</strong> :';
+
+  var cmdBox = document.createElement('div');
+  cmdBox.textContent = "copy(localStorage.getItem('c_profile'))";
+  cmdBox.title = 'Cliquez pour copier';
+  cmdBox.style.cssText = 'font-family:monospace;font-size:11px;background:rgba(200,240,96,0.08);border:1px solid rgba(200,240,96,0.25);border-radius:6px;padding:8px 12px;margin:6px 0;cursor:pointer;color:#C8F060;transition:background 0.2s;user-select:all';
+  cmdBox.onclick = function() {
+    navigator.clipboard.writeText("copy(localStorage.getItem('c_profile'))").then(function() {
+      cmdBox.style.background = 'rgba(200,240,96,0.2)';
+      cmdBox.textContent = '\u2713 Commande copiée !';
+      setTimeout(function() {
+        cmdBox.style.background = 'rgba(200,240,96,0.08)';
+        cmdBox.textContent = "copy(localStorage.getItem('c_profile'))";
+      }, 1500);
+    });
+  };
+
+  var s3 = document.createElement('div');
+  s3.innerHTML = '<strong style="color:#EDE9E0">Étape 3</strong> — Ouvrez l\'extension <strong style="color:#C8F060">\u2726 Candidia</strong> dans Chrome';
+
+  var s4 = document.createElement('div');
+  s4.innerHTML = '<strong style="color:#EDE9E0">Étape 4</strong> — Cliquez <strong style="color:#C8F060">Synchroniser le profil</strong>, collez <strong style="color:#C8F060">Ctrl+V</strong>';
+
+  steps.appendChild(s1);
+  steps.appendChild(s2label);
+  steps.appendChild(cmdBox);
+  steps.appendChild(s3);
+  steps.appendChild(s4);
+
+  var hint = document.createElement('div');
+  hint.style.cssText = 'font-size:11px;color:#52504D;text-align:center';
+  hint.textContent = 'Cliquez la commande ci-dessus pour la copier';
+
+  box.appendChild(closeBtn);
+  box.appendChild(title);
+  box.appendChild(sub);
+  box.appendChild(steps);
+  box.appendChild(hint);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+}
+
+// ════════════════════════════════════════
+//  OFFER TAB
+// ════════════════════════════════════════
+function offerTab(t) {
+  document.getElementById('panel-url').style.display = t === 'url' ? 'block' : 'none';
+  document.getElementById('panel-txt').style.display = t === 'txt' ? 'block' : 'none';
+  document.getElementById('tab-url').classList.toggle('active', t === 'url');
+  document.getElementById('tab-txt').classList.toggle('active', t === 'txt');
+}
+
+// ════════════════════════════════════════
+//  FETCH OFFER FROM URL
+// ════════════════════════════════════════
+async function fetchOffer() {
+  const url = document.getElementById('o-url').value.trim();
+  if (!url) { toast('Entrez une URL', 'error'); return; }
+  const btn = document.getElementById('fetch-btn');
+  const ico = document.getElementById('fetch-ico');
+  const res = document.getElementById('fetch-result');
+  btn.disabled = true;
+  ico.innerHTML = '<span class="spin" style="width:12px;height:12px;border-width:2px;display:inline-block;vertical-align:middle"></span>';
+  try {
+    const r = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(url));
+    const data = await r.json();
+    if (!data.contents) throw new Error('Inaccessible');
+    const doc = new DOMParser().parseFromString(data.contents, 'text/html');
+    doc.querySelectorAll('script,style,nav,footer,header,aside').forEach(el => el.remove());
+    let text = (doc.body ? doc.body.innerText : '').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+/g, ' ').trim().substring(0, 4000);
+    const title = doc.title || '';
+    if (title && !document.getElementById('o-title').value)
+      document.getElementById('o-title').value = title.split(/[|\-–]/)[0].trim().substring(0, 80);
+    window._offerText = text;
+    res.style.display = 'block';
+    res.innerHTML = '<div style="background:var(--adim2);border:1px solid rgba(200,240,96,0.15);border-radius:8px;padding:10px 13px;font-size:12px;color:var(--accent)">✓ Offre récupérée — ' + text.length + ' caractères extraits</div>';
+    toast('Offre analysée ✓', 'success');
+  } catch(e) {
+    window._offerText = '';
+    res.style.display = 'block';
+    res.innerHTML = '<div style="background:var(--rdim);border:1px solid rgba(240,95,95,0.2);border-radius:8px;padding:10px 13px;font-size:12px;color:var(--red)">Ce site bloque l\'extraction. Passez en mode "Coller le texte".</div>';
+    offerTab('txt');
+  }
+  btn.disabled = false;
+  ico.innerHTML = '↓';
+}
+
+// ════════════════════════════════════════
+//  GENERATE
+// ════════════════════════════════════════
+async function generate() {
+  if (!S.apiKey) { openApiModal(); toast('Configurez votre clé API d\'abord', 'error'); return; }
+  const p = S.profile;
+  if (!p.prenom || !p.exp) { toast('Remplissez votre profil d\'abord', 'error'); showPage('profil'); return; }
+
+  const isURL = document.getElementById('tab-url').classList.contains('active');
+  const offerText = isURL ? (window._offerText || '') : document.getElementById('o-txt').value;
+  const company = document.getElementById('o-company').value || 'l\'entreprise';
+  const jobTitle = document.getElementById('o-title').value || 'le poste';
+  const tone = document.getElementById('o-tone').value;
+  const emphasis = document.getElementById('o-emphasis').value;
+
+  if (!offerText && !company && !jobTitle) { toast('Renseignez l\'offre ou l\'entreprise', 'error'); return; }
+
+  document.getElementById('step1').style.display = 'none';
+  document.getElementById('step2').style.display = 'block';
+  setStep(2);
+
+  const steps = [
+    ['Analyse de l\'offre…', 'Identification des critères clés', 15],
+    ['Comparaison avec votre profil…', 'Alignement compétences / exigences', 35],
+    ['Rédaction de la lettre…', 'Personnalisation du style', 60],
+    ['Création de l\'email…', 'Finalisation des documents', 80],
+    ['Dernières retouches…', 'Optimisation', 93],
+  ];
+  let si = 0;
+  const pt = setInterval(() => {
+    if (si < steps.length) {
+      const [s, sub, prog] = steps[si++];
+      document.getElementById('gen-status').textContent = s;
+      document.getElementById('gen-sub').textContent = sub;
+      document.getElementById('gen-prog').style.width = prog + '%';
+    }
+  }, 1100);
+
+  const toneMap = { pro: 'professionnel et sérieux', dyn: 'dynamique et enthousiaste', crea: 'créatif et original', court: 'concis et direct' };
+  const hasModele = (p.modele || '').trim().length > 80;
+
+  const profileTxt = [
+    'Candidat: ' + p.prenom + ' ' + p.nom,
+    'Email: ' + (p.email || '—'), 'Tél: ' + (p.tel || '—'), 'Ville: ' + (p.ville || '—'),
+    'Poste visé: ' + (p.poste || jobTitle), 'Niveau: ' + (p.niveau || 'confirmé'),
+    'Disponibilité: ' + (p.dispo || '—'), 'Salaire: ' + (p.salaire || '—'),
+    'Expériences:\n' + (p.exp || '—'),
+    'Formation:\n' + (p.formation || '—'),
+    'Compétences: ' + (p.skills || '—'),
+    'Langues: ' + (p.langues || 'Français'),
+    'Soft skills: ' + (p.soft || '—'),
+    'Accroche: ' + (p.accroche || '—')
+  ].join('\n');
+
+  const prompt = `Tu es un expert RH français spécialisé dans la rédaction de candidatures percutantes.
+
+PROFIL DU CANDIDAT:
+${profileTxt}
+
+OFFRE D'EMPLOI:
+Entreprise: ${company}
+Poste: ${jobTitle}
+${offerText ? 'Texte de l\'offre:\n' + offerText.substring(0, 2500) : ''}
+${emphasis ? 'Points à mettre en avant: ' + emphasis : ''}
+
+TON DEMANDÉ: ${toneMap[tone] || 'professionnel'}
+
+${hasModele ? `MODÈLE DE LETTRE OBLIGATOIRE:
+IMPORTANT — Tu DOIS reproduire exactement:
+- La structure (même nombre de paragraphes, même ordre des idées)
+- Le style d'écriture, les tournures de phrases, le niveau de langue
+- La longueur approximative
+Tu changes UNIQUEMENT: l'entreprise, le poste visé, les compétences/expériences selon l'offre, la date.
+
+LETTRE MODÈLE:
+${p.modele.substring(0, 1800)}` : 'Rédige une lettre professionnelle structurée (400-500 mots), avec lieu et date en haut, 3-4 paragraphes, formule de politesse complète.'}
+
+INSTRUCTIONS IMPORTANTES:
+- Réponds UNIQUEMENT avec du JSON valide, sans markdown, sans backticks, sans commentaires
+- Utilise \\n pour les sauts de ligne dans les valeurs JSON
+- La lettre doit avoir: ville+date en haut, objet, corps (3-4 paragraphes), formule de politesse, prénom+nom
+- L'email doit commencer par "OBJET:" sur la première ligne
+
+FORMAT DE RÉPONSE (JSON strict):
+{"lettre":"...","cv_resume":"...","email":"..."}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': S.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 3000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    clearInterval(pt);
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error?.message || 'Erreur API ' + resp.status);
+    }
+
+    const data = await resp.json();
+    let raw = data.content[0].text.trim();
+
+    // Clean markdown fences if present
+    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch(e) {
+      // Fallback: try to extract with regex
+      const lm = raw.match(/"lettre"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+      const cm = raw.match(/"cv_resume"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+      const em = raw.match(/"email"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+      parsed = {
+        lettre: lm ? lm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : raw,
+        cv_resume: cm ? cm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : '',
+        email: em ? em[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : ''
+      };
+    }
+
+    // Normalize newlines
+    const normalize = s => (s || '').replace(/\\n/g, '\n');
+    parsed.lettre = normalize(parsed.lettre);
+    parsed.cv_resume = normalize(parsed.cv_resume || parsed.cv || '');
+    parsed.email = normalize(parsed.email);
+
+    document.getElementById('gen-prog').style.width = '100%';
+    setTimeout(() => {
+      document.getElementById('step2').style.display = 'none';
+      document.getElementById('step3').style.display = 'block';
+      setStep(3);
+      document.getElementById('rc-lettre').textContent = parsed.lettre;
+      document.getElementById('rc-cv').textContent = parsed.cv_resume;
+      document.getElementById('rc-email').textContent = parsed.email;
+      document.getElementById('r-title').textContent = jobTitle;
+      document.getElementById('r-company').textContent = company;
+      S.result = { lettre: parsed.lettre, cv: parsed.cv_resume, email: parsed.email, company, jobTitle };
+      toast('Candidature générée ✓', 'success');
+    }, 400);
+
+  } catch(e) {
+    clearInterval(pt);
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+    setStep(1);
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('si' + i);
+    el.classList.remove('active', 'done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+    if (i < 3) document.getElementById('sl' + i).classList.toggle('done', i < n);
+  });
+}
+
+// ════════════════════════════════════════
+//  RESULT ACTIONS
+// ════════════════════════════════════════
+function resTab(t) {
+  ['lettre','cv','email'].forEach(x => {
+    document.getElementById('res-' + x).style.display = x === t ? 'block' : 'none';
+    document.getElementById('rt-' + x).classList.toggle('active', x === t);
+  });
+}
+
+function copyRes(t) {
+  const el = document.getElementById('rc-' + t);
+  navigator.clipboard.writeText(el.textContent).then(() => toast('Copié ✓', 'success'));
+}
+
+function editRes(field) {
+  const content = document.getElementById('rc-' + field).textContent;
+  document.getElementById('edit-content').value = content;
+  document.getElementById('edit-sub').textContent = field === 'lettre' ? 'Lettre de motivation' : field === 'cv' ? 'CV adapté' : 'Email';
+  S.currentEditField = field;
+  document.getElementById('modal-edit').classList.add('open');
+}
+
+function saveEdit() {
+  const val = document.getElementById('edit-content').value;
+  if (S.currentEditField) {
+    document.getElementById('rc-' + S.currentEditField).textContent = val;
+    if (S.result) S.result[S.currentEditField === 'cv' ? 'cv' : S.currentEditField] = val;
+  }
+  closeModal('modal-edit');
+  toast('Modifié ✓', 'success');
+}
+
+function dlRes(t) {
+  const content = document.getElementById('rc-' + t).textContent;
+  const r = S.result;
+  genPDF(content, t + '_' + (r ? r.company : '') + '_' + (r ? r.jobTitle : ''));
+}
+
+function mailClient() {
+  const txt = document.getElementById('rc-email').textContent;
+  const lines = txt.split('\n');
+  const subLine = lines.find(l => l.startsWith('OBJET:'));
+  const subject = subLine ? subLine.replace('OBJET:', '').trim() : 'Candidature';
+  const body = lines.filter(l => !l.startsWith('OBJET:')).join('\n').trim();
+  window.location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
+
+async function regenSection(field) {
+  toast('Régénération en cours…', 'success');
+  resetApply();
+  setTimeout(() => showPage('postuler'), 100);
+}
+
+// ════════════════════════════════════════
+//  SAVE CANDIDATURE
+// ════════════════════════════════════════
+function saveCand() {
+  if (!S.result) return;
+  const r = S.result;
+  const cand = {
+    id: Date.now(),
+    company: r.company, jobTitle: r.jobTitle,
+    lettre: r.lettre, cv: r.cv, email: r.email,
+    status: 'en_cours',
+    date: new Date().toLocaleDateString('fr-FR')
+  };
+  S.cands.unshift(cand);
+  localStorage.setItem('c_cands', JSON.stringify(S.cands));
+  updateBadge();
+  toast('Candidature sauvegardée ✓', 'success');
+  setTimeout(() => { resetApply(); showPage('candidatures'); }, 700);
+}
+
+function resetApply() {
+  document.getElementById('step1').style.display = 'block';
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step3').style.display = 'none';
+  setStep(1);
+  ['o-url','o-txt','o-company','o-title','o-emphasis'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('fetch-result').style.display = 'none';
+  window._offerText = '';
+  S.result = null;
+}
+
+// ════════════════════════════════════════
+//  CANDIDATURES LIST
+// ════════════════════════════════════════
+const STATUS_LABEL = { en_cours: 'En cours', entretien: 'Entretien', accepte: 'Accepté !', refus: 'Refus' };
+const STATUS_BADGE = { en_cours: 'bg-blue', entretien: 'bg-green', accepte: 'bg-green', refus: 'bg-red' };
+
+function renderCands(filter) {
+  const list = document.getElementById('cands-list');
+  let items = filter === 'all' ? S.cands : S.cands.filter(c => c.status === filter);
+  if (!items.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-ico">📋</div><div class="empty-t">Aucune candidature' + (filter !== 'all' ? ' dans cette catégorie' : '') + '</div><div class="empty-s">Vos candidatures générées apparaîtront ici.</div></div>';
+    return;
+  }
+  list.innerHTML = items.map(c => `
+    <div class="cc">
+      <div class="cc-head">
+        <div><div class="cc-co">${c.company}</div><div class="cc-ti">${c.jobTitle}</div></div>
+        <span class="badge ${STATUS_BADGE[c.status] || 'bg-gray'}"><span class="bdot"></span>${STATUS_LABEL[c.status] || c.status}</span>
+      </div>
+      <div class="cc-meta">
+        <span class="cc-date">📅 ${c.date}</span>
+        ${c.lettre ? '<span class="badge bg-gray">Lettre ✓</span>' : ''}
+        ${c.cv ? '<span class="badge bg-gray">CV ✓</span>' : ''}
+        ${c.email ? '<span class="badge bg-gray">Email ✓</span>' : ''}
+      </div>
+      <div class="cc-actions">
+        <button class="btn btn-p btn-sm" onclick="openCandModal(${c.id})">Voir les documents</button>
+        <button class="btn btn-g btn-sm" onclick="quickCopy(${c.id},'lettre')">⎘ Lettre</button>
+        <button class="btn btn-g btn-sm" onclick="quickDL(${c.id})">↓ PDF</button>
+        <button class="btn btn-d btn-sm" style="margin-left:auto" onclick="deleteCand(${c.id})">Supprimer</button>
+      </div>
+    </div>`).join('');
+}
+
+function filterC(filter, btn) {
+  document.querySelectorAll('.tabnav .tabbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCands(filter);
+}
+
+function openCandModal(id) {
+  const c = S.cands.find(x => x.id === id);
+  if (!c) return;
+  S.currentCandId = id;
+  document.getElementById('mc-title').textContent = c.jobTitle;
+  document.getElementById('mc-sub').textContent = c.company + ' · ' + c.date;
+  document.getElementById('mc-content').textContent = c.lettre || '';
+  document.getElementById('mc-content').dataset.tab = 'lettre';
+  document.getElementById('mc-status').value = c.status || 'en_cours';
+  ['lettre','cv','email'].forEach(t => document.getElementById('mct-' + t).classList.toggle('active', t === 'lettre'));
+  document.getElementById('modal-cand').classList.add('open');
+}
+
+function mcTab(t) {
+  const c = S.cands.find(x => x.id === S.currentCandId);
+  if (!c) return;
+  ['lettre','cv','email'].forEach(x => document.getElementById('mct-' + x).classList.toggle('active', x === t));
+  const content = t === 'lettre' ? c.lettre : t === 'cv' ? c.cv : c.email;
+  document.getElementById('mc-content').textContent = content || '(non disponible)';
+  document.getElementById('mc-content').dataset.tab = t;
+}
+
+function copyMC() { navigator.clipboard.writeText(document.getElementById('mc-content').textContent).then(() => toast('Copié ✓', 'success')); }
+
+function dlMC() {
+  const c = S.cands.find(x => x.id === S.currentCandId);
+  if (!c) return;
+  const t = document.getElementById('mc-content').dataset.tab || 'lettre';
+  genPDF(document.getElementById('mc-content').textContent, t + '_' + c.company + '_' + c.jobTitle);
+}
+
+function updateCandStatus() {
+  const status = document.getElementById('mc-status').value;
+  const idx = S.cands.findIndex(c => c.id === S.currentCandId);
+  if (idx !== -1) {
+    S.cands[idx].status = status;
+    localStorage.setItem('c_cands', JSON.stringify(S.cands));
+    renderCands('all');
+    updateBadge();
+    toast('Statut mis à jour ✓', 'success');
+  }
+}
+
+function quickCopy(id, t) {
+  const c = S.cands.find(x => x.id === id);
+  if (c) navigator.clipboard.writeText(c[t] || '').then(() => toast('Copié ✓', 'success'));
+}
+
+function quickDL(id) {
+  const c = S.cands.find(x => x.id === id);
+  if (c) genPDF(c.lettre, 'lettre_' + c.company + '_' + c.jobTitle);
+}
+
+function deleteCand(id) {
+  if (!confirm('Supprimer cette candidature ?')) return;
+  S.cands = S.cands.filter(c => c.id !== id);
+  localStorage.setItem('c_cands', JSON.stringify(S.cands));
+  updateBadge();
+  renderCands('all');
+  toast('Supprimée', 'success');
+}
+
+function updateBadge() {
+  document.getElementById('badge-count').textContent = S.cands.filter(c => c.status === 'en_cours').length;
+}
+
+// ════════════════════════════════════════
+//  PDF DOWNLOAD
+// ════════════════════════════════════════
+function genPDF(content, filename) {
+  const p = S.profile;
+  const contact = [p.email, p.tel, p.ville].filter(Boolean).join(' · ');
+  const html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">' +
+    '<style>body{font-family:Georgia,serif;font-size:11pt;line-height:1.8;color:#1A1814;max-width:680px;margin:0 auto;padding:48px 40px}' +
+    '.hdr{text-align:right;margin-bottom:40px;padding-bottom:20px;border-bottom:2px solid #C8F060}' +
+    '.name{font-size:17pt;font-weight:bold;letter-spacing:-0.01em}' +
+    '.contact{font-size:9pt;color:#666;margin-top:5px}' +
+    'pre{white-space:pre-wrap;font-family:Georgia,serif;font-size:11pt;line-height:1.8}' +
+    '@media print{body{padding:20px}}</style></head><body>' +
+    '<div class="hdr"><div class="name">' + (p.prenom || '') + ' ' + (p.nom || '') + '</div>' +
+    '<div class="contact">' + contact + '</div></div>' +
+    '<pre>' + content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</pre>' +
+    '</body></html>';
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (filename || 'document').replace(/[^a-z0-9_\-]/gi, '_').substring(0, 80) + '.html';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Fichier téléchargé — ouvrez-le et Ctrl+P pour PDF', 'success');
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════
+function renderDashboard() {
+  const cs = S.cands;
+  document.getElementById('st-total').textContent = cs.length;
+  document.getElementById('st-encours').textContent = cs.filter(c => c.status === 'en_cours').length;
+  document.getElementById('st-entretien').textContent = cs.filter(c => c.status === 'entretien').length;
+  document.getElementById('st-accepte').textContent = cs.filter(c => c.status === 'accepte').length;
+
+  const prenom = S.profile.prenom || '';
+  const dp = document.getElementById('dash-prenom');
+  if (dp) dp.textContent = prenom || '👋';
+
+  // Setup checklist
+  const apiOk = !!S.apiKey;
+  const profOk = !!(S.profile.prenom && S.profile.exp);
+  const candOk = cs.length > 0;
+  const setIco = (id, ok) => { const el = document.getElementById(id); if (el) el.textContent = ok ? '✓' : '○'; el.style.color = ok ? 'var(--accent)' : 'var(--text3)'; };
+  setIco('s1-ico', apiOk); setIco('s2-ico', profOk); setIco('s3-ico', candOk);
+  const setup = document.getElementById('dash-setup');
+  if (setup) setup.style.display = (apiOk && profOk && candOk) ? 'none' : 'block';
+  const exportCard = document.getElementById('dash-export-card');
+  if (exportCard) exportCard.style.display = profOk ? 'block' : 'none';
+
+  // Recent candidatures
+  const recent = cs.slice(0, 4);
+  const el = document.getElementById('dash-recent');
+  if (!recent.length) {
+    el.innerHTML = '<div class="empty" style="padding:24px 0"><div class="empty-ico" style="font-size:24px">📭</div><div class="empty-s">Aucune candidature.<br><button class="btn btn-g btn-sm" onclick="showPage(\'postuler\')" style="margin-top:8px">Postuler maintenant →</button></div></div>';
+  } else {
+    el.innerHTML = recent.map(c => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:10px;cursor:pointer" onclick="openCandModal(${c.id})">
+        <div><div style="font-size:13px;font-weight:500">${c.jobTitle}</div><div style="font-size:11px;color:var(--text2)">${c.company} · ${c.date}</div></div>
+        <span class="badge ${STATUS_BADGE[c.status] || 'bg-gray'}">${STATUS_LABEL[c.status] || c.status}</span>
+      </div>`).join('');
+  }
+}
+
+// ════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════
+function toast(msg, type) {
+  type = type || 'success';
+  const wrap = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = '<span style="font-size:14px">' + (type === 'success' ? '✓' : '✕') + '</span> ' + msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(14px)'; el.style.transition='all 0.25s'; setTimeout(() => el.remove(), 260); }, 3000);
+}
+
+// ════════════════════════════════════════
+//  CLOSE MODALS ON OVERLAY CLICK
+// ════════════════════════════════════════
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+});
+
+// ════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════
+boot();
+</script>
+</body>
+</html>
